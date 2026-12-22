@@ -10,7 +10,6 @@ static const uint8_t ACModeBits[4]  = { 0b100, 0b010, 0b000, 0b001 };   // fan, 
 
 void ac_build_payload(uint8_t payload[6]) {
   uint8_t speed_bits = ac_can_change_speed() ? ACSpeedBits[ac_status.speed] : 0;
-  
   memset(payload, 0xFF, 6);
 
   payload[0] = AC_ENABLED_FRAME; // Toggle ON payload (default payload)

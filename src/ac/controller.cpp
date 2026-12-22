@@ -7,35 +7,44 @@
 ACStatus ac_status = {AC_DEFAULT_TEMP, AC_DEFAULT_SPEED, AC_DEFAULT_MODE, false, false};
 
 static struct ACCommandQueue {
-  ACCommand stack[AC_COMMAND_QUEUE_SIZE];
-  size_t ptr;
+  ACCommand items[AC_COMMAND_QUEUE_SIZE];
+  size_t head;
+  size_t count;
 } ac_command_queue;
 
 static bool ac_push_command(ACCommand command) {
-  if (ac_command_queue.ptr >= AC_COMMAND_QUEUE_SIZE) return false;
-  ac_command_queue.stack[ac_command_queue.ptr++] = command;
+  if (ac_command_queue.count >= AC_COMMAND_QUEUE_SIZE) return false;
+  size_t tail = (ac_command_queue.head + ac_command_queue.count) % AC_COMMAND_QUEUE_SIZE;
+  ac_command_queue.items[tail] = command;
+  ac_command_queue.count++;
   return true;
 }
 
 static bool ac_pop_command(ACCommand *command) {
-  if (ac_command_queue.ptr == 0) return false;
-  *command = ac_command_queue.stack[--ac_command_queue.ptr];
+  if (ac_command_queue.count == 0) return false;
+  *command = ac_command_queue.items[ac_command_queue.head];
+  ac_command_queue.head = (ac_command_queue.head + 1) % AC_COMMAND_QUEUE_SIZE;
+  ac_command_queue.count--;
   return true;
 }
 
+static void ac_clear_command_queue() {
+  ac_command_queue.head = 0;
+  ac_command_queue.count = 0;
+}
+
 void ac_sync_state(bool restore_old_state) {
-  ac_command_queue.ptr = 0; // drop any commands to sync safely
+  ac_clear_command_queue();
 
   bool is_enabled = ac_status.enabled;
   bool is_energy_saver = ac_status.energy_saver;
 
-  if(restore_old_state && is_enabled) {
-    if(!is_energy_saver) ac_push_command(AC_COMMAND_TOGGLE_ENERGY_SAVER);
-    ac_push_command(AC_COMMAND_UPDATE);
-  }
-  // sync energy saver and enabled state (energy saver = 1, enabled = 0)
-  // this runs first because it's a stack queue
   ac_push_command(AC_COMMAND_OFF);
+
+  if(restore_old_state && is_enabled) {
+    ac_push_command(AC_COMMAND_UPDATE);
+    if(!is_energy_saver) ac_push_command(AC_COMMAND_TOGGLE_ENERGY_SAVER);
+  }
 }
 
 void ac_loop() {
@@ -50,9 +59,9 @@ void ac_loop() {
   ac_apply_command(payload, command);
   ac_send_payload(payload);
 
-#ifdef AC_DOUBLE_SEND_PAYLOAD_DELAY
+#ifdef AC_DOUBLE_SEND_PAYLOAD
   if(command != AC_COMMAND_TOGGLE_ENERGY_SAVER) {
-    delay(AC_DOUBLE_SEND_PAYLOAD_DELAY); 
+    delay(AC_DOUBLE_SEND_PAYLOAD); 
     ac_send_payload(payload);
   }
 #endif

@@ -2,7 +2,7 @@
 #include "web/handler.hpp"
 #include "web/helpers.hpp"
 
-static int resolve_name(const char * const* names, const char *input) {
+static int resolve_name(const char* const* names, const char *input) {
   for(int i = 0; i < AC_NAME_COUNT; i++) {
     if(strcasecmp(input, names[i]) == 0) return i;
   }

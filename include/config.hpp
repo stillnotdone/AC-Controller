@@ -6,7 +6,7 @@
 #define AC_IR_LED_PIN 4 
 
 // for longer distances some frames might get dropped, comment this out to only send it once
-#define AC_DOUBLE_SEND_PAYLOAD_DELAY 100
+#define AC_DOUBLE_SEND_PAYLOAD 100
 
 #define AC_MIN_TEMP (uint8_t)62u
 #define AC_MAX_TEMP (uint8_t)86u
